@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { SeriesPoint } from '../api/types';
 import { seriesColor } from '../lib/colors';
 import { formatSigned, formatYen } from '../lib/format';
@@ -89,37 +89,47 @@ export function AssetsTable({
 /**
  * 表示行数ぶん（sticky ヘッダー＋先頭 N 行）がちょうど収まるスクロール領域の高さを返す。
  * 行高は文字サイズ・商品名の折り返し・画面幅で変わるため固定値で計算せず、実測する。
- * テーブルの大きさが変わるたび（列や行の増減・画面幅の変化）ResizeObserver で測り直す。
+ * 測り直す契機は2つ:
+ * - 毎レンダー: 期間・指標の切り替えで先頭 N 行の高さが変わっても、テーブル全体の大きさは
+ *   他の行と相殺されて変わらない場合があり、ResizeObserver だけでは検知できない
+ * - テーブル・コンテナの大きさの変化（ResizeObserver）: 画面幅の変化による折り返しの変化と、
+ *   横スクロールバーの出現・消失（テーブルの大きさは変わらずコンテナの内寸だけが変わる）
  */
 function useRowLimitHeight(rowLimit: RowLimit) {
   const containerRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   const [value, setValue] = useState<number | undefined>(undefined);
 
+  const measure = useCallback(() => {
+    const container = containerRef.current;
+    const bodyRows = tableRef.current?.tBodies[0]?.rows;
+    const count = rowLimitCount(rowLimit);
+    if (!container || !bodyRows) return;
+    // 全件指定・行数が上限以下なら高さを制限しない。
+    if (count === null || bodyRows.length <= count) {
+      setValue(undefined);
+      return;
+    }
+    const lastVisible = bodyRows[count - 1];
+    // 枠線と横スクロールバーのぶん（offsetHeight − clientHeight）を足し、N 行目が欠けないようにする。
+    const chrome = container.offsetHeight - container.clientHeight;
+    setValue(lastVisible.offsetTop + lastVisible.offsetHeight + chrome);
+  }, [rowLimit]);
+
+  // 依存配列なし（毎レンダー）。同じ高さなら setValue は再レンダーを起こさないので収束する。
+  useLayoutEffect(() => {
+    measure();
+  });
+
   useLayoutEffect(() => {
     const container = containerRef.current;
     const table = tableRef.current;
     if (!container || !table) return;
-    const count = rowLimitCount(rowLimit);
-
-    const measure = () => {
-      const bodyRows = table.tBodies[0]?.rows;
-      // 全件指定・行数が上限以下なら高さを制限しない。
-      if (count === null || !bodyRows || bodyRows.length <= count) {
-        setValue(undefined);
-        return;
-      }
-      const lastVisible = bodyRows[count - 1];
-      // 枠線と横スクロールバーのぶん（offsetHeight − clientHeight）を足し、N 行目が欠けないようにする。
-      const chrome = container.offsetHeight - container.clientHeight;
-      setValue(lastVisible.offsetTop + lastVisible.offsetHeight + chrome);
-    };
-
-    measure();
     const observer = new ResizeObserver(measure);
     observer.observe(table);
+    observer.observe(container);
     return () => observer.disconnect();
-  }, [rowLimit]);
+  }, [measure]);
 
   return { containerRef, tableRef, value };
 }
