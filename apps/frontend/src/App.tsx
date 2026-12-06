@@ -8,8 +8,28 @@ import { MetricToggle } from './components/MetricToggle';
 import { PeriodSelector } from './components/PeriodSelector';
 import { PortfolioChart } from './components/PortfolioChart';
 import { ProductsChart } from './components/ProductsChart';
+import { RowLimitSelector } from './components/RowLimitSelector';
 import type { Metric } from './lib/metrics';
+import { parseRowLimit, ROW_LIMIT_STORAGE_KEY, type RowLimit } from './lib/rows';
 import { filterByRange, type PeriodRange } from './lib/series';
+
+// 表示行数はブラウザに保存し、再訪問時も引き継ぐ。ストレージが使えない環境（プライベート
+// ブラウズの制限など）では保存を諦め、画面上の切り替えだけ効かせる。
+function loadRowLimit(): RowLimit {
+  try {
+    return parseRowLimit(window.localStorage.getItem(ROW_LIMIT_STORAGE_KEY));
+  } catch {
+    return parseRowLimit(null);
+  }
+}
+
+function saveRowLimit(limit: RowLimit) {
+  try {
+    window.localStorage.setItem(ROW_LIMIT_STORAGE_KEY, limit);
+  } catch {
+    // 保存できなくても表示の切り替えは成立しているので無視する。
+  }
+}
 
 function Shell({ children }: { children: ReactNode }) {
   return (
@@ -50,6 +70,12 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<PeriodRange>('ALL');
   const [metric, setMetric] = useState<Metric>('valuation');
+  const [rowLimit, setRowLimit] = useState<RowLimit>(loadRowLimit);
+
+  const changeRowLimit = (limit: RowLimit) => {
+    setRowLimit(limit);
+    saveRowLimit(limit);
+  };
 
   useEffect(() => {
     fetchVisualization()
@@ -101,8 +127,11 @@ export function App() {
           <ProductsChart series={filtered} metric={metric} />
         </Card>
 
-        <Card title="商品別の日別推移">
-          <AssetsTable series={filtered} metric={metric} />
+        <Card
+          title="商品別の日別推移"
+          action={<RowLimitSelector value={rowLimit} onChange={changeRowLimit} />}
+        >
+          <AssetsTable series={filtered} metric={metric} rowLimit={rowLimit} />
         </Card>
       </div>
     </Shell>
