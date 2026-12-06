@@ -9,6 +9,10 @@ import { productUnion } from '../lib/series';
 // 商品毎の日別推移テーブル。行=基準日（降順）・列=商品（和集合）＋合計。選択指標のみ表示。
 // グラフと同一の色スウォッチで識別を担保し、色覚多様性/低コントラスト時の relief（表ビュー）も兼ねる。
 // 表示行数（rowLimit）ぶんだけが見える高さにし、超える行はスクロールで見る。
+// 狭い画面では列幅が詰められて 1 行が縦長になり、見える行が減る。基準日・金額は折り返さず
+// 横スクロールに逃がし、長い商品名の見出しだけ最小幅（min-w-32）を確保したうえで折り返す。
+// 最小幅は狭い画面（sm 未満）に限る。全幅で効かせると短い商品名の列まで広がり、デスクトップで
+// 1 行に収まっていた長い商品名が押し出されて折り返してしまう。
 export function AssetsTable({
   series,
   metric,
@@ -32,13 +36,13 @@ export function AssetsTable({
       <table ref={maxHeight.tableRef} className="min-w-full border-collapse text-right text-sm">
         <thead className="sticky top-0 bg-neutral-50 dark:bg-neutral-900">
           <tr>
-            <th className="px-3 py-2 text-left font-medium text-neutral-500 dark:text-neutral-400">
+            <th className="whitespace-nowrap px-3 py-2 text-left font-medium text-neutral-500 dark:text-neutral-400">
               基準日
             </th>
             {products.map((name, index) => (
               <th
                 key={name}
-                className="px-3 py-2 font-medium text-neutral-700 dark:text-neutral-200"
+                className="px-3 py-2 font-medium max-sm:min-w-32 text-neutral-700 dark:text-neutral-200"
               >
                 <span className="inline-flex items-center gap-1.5">
                   <span
@@ -49,7 +53,9 @@ export function AssetsTable({
                 </span>
               </th>
             ))}
-            <th className="px-3 py-2 font-semibold text-neutral-700 dark:text-neutral-200">合計</th>
+            <th className="whitespace-nowrap px-3 py-2 font-semibold text-neutral-700 dark:text-neutral-200">
+              合計
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -60,7 +66,7 @@ export function AssetsTable({
                 key={point.base_date}
                 className="border-t border-neutral-100 dark:border-neutral-800"
               >
-                <td className="px-3 py-1.5 text-left tabular-nums text-neutral-500 dark:text-neutral-400">
+                <td className="whitespace-nowrap px-3 py-1.5 text-left tabular-nums text-neutral-500 dark:text-neutral-400">
                   {point.base_date}
                 </td>
                 {products.map((name) => {
@@ -68,13 +74,13 @@ export function AssetsTable({
                   return (
                     <td
                       key={name}
-                      className="px-3 py-1.5 tabular-nums text-neutral-800 dark:text-neutral-100"
+                      className="whitespace-nowrap px-3 py-1.5 tabular-nums text-neutral-800 dark:text-neutral-100"
                     >
                       {product ? format(pickMetric(product, metric)) : '—'}
                     </td>
                   );
                 })}
-                <td className="px-3 py-1.5 font-medium tabular-nums text-neutral-900 dark:text-white">
+                <td className="whitespace-nowrap px-3 py-1.5 font-medium tabular-nums text-neutral-900 dark:text-white">
                   {format(pickMetric(point.total, metric))}
                 </td>
               </tr>
