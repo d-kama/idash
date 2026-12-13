@@ -1,5 +1,6 @@
 {
   "permissions": {
+    "allow": ["Bash(gh-app *)"],
     "deny": [
       "Read(./.env)",
       "Read(./.env.*)",
@@ -8,8 +9,13 @@
       "Read(./*.local.json)",
       "Read(./cdk.out/**)",
       "Read(./build)",
-      "Bash(curl *)"
+      "Bash(cat *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(aws *)",
+      "Bash(gh *)"
     ],
+    "ask": ["Bash(rm *)", "Bash(sudo *)", "Bash(curl *)"],
     "defaultMode": "auto"
   },
   "plansDirectory": "./docs/plans"
