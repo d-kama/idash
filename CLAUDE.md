@@ -96,3 +96,7 @@ infrastructure        application（+ schemas に依存）
 - **`CONTEXT.md`** — ドメイン用語集（ユビキタス言語）。`ProductAsset` / `PortfolioAsset` / `Money` / `Scraper` / `AssetRepository` などの語彙と _Avoid_（使わない曖昧語）を定義。ドメインのコード/会話はこの語彙に従う。
 - **`docs/adr/*.md`** — アーキテクチャ決定記録（例: 0001 CI/CD OIDC、0002 Scraper をコンテキストマネージャ方式のセッションとする）。
 - **`PROJECT_PLAN.md`** — フェーズ別の実装計画と確定/未決事項の全体像。
+
+## 禁止事項
+
+- `gh` コマンドは直接実行しない。代わりにラッパーである `gh-app` 経由で実行する。
